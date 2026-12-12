@@ -1,0 +1,8 @@
+# Each module has an owner who reviews changes to it.
+# Replace the usernames below with the real GitHub usernames of the people who own each module.
+/modules/public.py        @HemanthGHub
+/modules/registration.py  @HemanthGHub
+/tests/test_registration.py @HemanthGHub
+/modules/auth.py          @HemanthGHub
+/modules/admin.py         @HemanthGHub
+/modules/database.py      @HemanthGHub
