@@ -18,4 +18,4 @@ The app is split into five modules, each in its own file under `modules/`.
 python -m unittest discover -s tests -t . -v
 ```
 
-Module 2 has 13 unit tests covering every registration validation rule.
+Module 2 has 13 unit tests covering every registration validation rule. `tests/test_app.py` has smoke tests for the whole app.
