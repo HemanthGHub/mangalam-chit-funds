@@ -56,7 +56,12 @@ class ValidateTests(unittest.TestCase):
 
     def test_nominee_and_guarantor_phone_must_differ_from_own(self):
         self.assertIn("nominee_phone", self.errors(nominee_phone="9876543210"))
-        self.assertIn("guarantor_phone", self.errors(guarantor_phone="9876543210"))
+        self.assertIn("guarantor_phone", self.errors(
+            guarantor_phone="9876543210"))
+
+    def test_guarantor_cannot_be_the_applicant(self):
+        self.assertIn("guarantor_name", self.errors(
+            guarantor_name="Test Member"))
 
     def test_age_limits(self):
         self.assertIn("dob", self.errors(dob="2015-01-01"))
@@ -89,7 +94,8 @@ class ValidateTests(unittest.TestCase):
         self.assertIn("purpose", self.errors(purpose="Gambling"))
 
     def test_sql_injection_text_is_rejected_by_validation(self):
-        self.assertIn("full_name", self.errors(full_name="x'; DROP TABLE members;--"))
+        self.assertIn("full_name", self.errors(
+            full_name="x'; DROP TABLE members;--"))
 
 
 if __name__ == "__main__":
