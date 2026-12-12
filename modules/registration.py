@@ -10,8 +10,10 @@ bp = Blueprint("registration", __name__)
 
 STATES = ["Andhra Pradesh", "Karnataka", "Kerala", "Tamil Nadu", "Telangana",
           "Maharashtra", "Gujarat", "Delhi", "Uttar Pradesh", "West Bengal", "Other"]
-OCCUPATIONS = ["Salaried", "Self-employed", "Business owner", "Farmer", "Professional", "Retired", "Other"]
-RELATIONS = ["Spouse", "Father", "Mother", "Son", "Daughter", "Brother", "Sister", "Other"]
+OCCUPATIONS = ["Salaried", "Self-employed", "Business owner",
+               "Farmer", "Professional", "Retired", "Other"]
+RELATIONS = ["Spouse", "Father", "Mother", "Son",
+             "Daughter", "Brother", "Sister", "Other"]
 PURPOSES = ["Business expansion", "Education", "Marriage", "Home construction / repair",
             "Medical expenses", "Savings", "Other"]
 
@@ -64,6 +66,8 @@ def validate(form, db):
         e["nominee_phone"] = "Nominee phone must differ from your own."
     if f["guarantor_phone"] and f["guarantor_phone"] == f["phone"]:
         e["guarantor_phone"] = "Guarantor cannot be you."
+    if f["guarantor_name"] and f["guarantor_name"].lower() == f["full_name"].lower():
+        e["guarantor_name"] = "Guarantor cannot be the applicant."
     if not RE_EMAIL.match(f["email"]) or len(f["email"]) > 120:
         e["email"] = "Enter a valid email address."
     for k, label in [("address", "Address"), ("guarantor_address", "Guarantor address")]:
@@ -103,7 +107,8 @@ def validate(form, db):
 
     group = None
     if f["group_id"].isdigit():
-        group = db.execute("SELECT * FROM chit_groups WHERE id=? AND status='OPEN'", (int(f["group_id"]),)).fetchone()
+        group = db.execute(
+            "SELECT * FROM chit_groups WHERE id=? AND status='OPEN'", (int(f["group_id"]),)).fetchone()
     if not group:
         e["group_id"] = "Select an open chit group."
     elif "monthly_income" not in e and group["monthly_contribution"] > inc * 0.5:
@@ -124,12 +129,14 @@ def validate(form, db):
 @bp.route("/register", methods=["GET", "POST"])
 def register():
     db = get_db()
-    groups = db.execute("SELECT * FROM chit_groups WHERE status='OPEN' ORDER BY total_value").fetchall()
+    groups = db.execute(
+        "SELECT * FROM chit_groups WHERE status='OPEN' ORDER BY total_value").fetchall()
     errors, values = {}, {}
     if request.method == "POST":
         values, errors, group = validate(request.form, db)
         if not errors:
-            filled = db.execute("SELECT COUNT(*) FROM enrollments WHERE group_id=?", (group["id"],)).fetchone()[0]
+            filled = db.execute(
+                "SELECT COUNT(*) FROM enrollments WHERE group_id=?", (group["id"],)).fetchone()[0]
             if filled >= group["member_limit"]:
                 errors["group_id"] = "This chit group is full."
         if not errors:
@@ -139,14 +146,17 @@ def register():
                      pan,aadhaar_last4,occupation,employer,monthly_income,purpose,nominee_name,nominee_relation,
                      nominee_phone,guarantor_name,guarantor_phone,guarantor_address,bank_name,account_number,ifsc)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (values["full_name"], values["father_name"], values["dob"], values["gender"],
-                     values["marital_status"], values["phone"], values["email"].lower(), values["address"],
-                     values["city"], values["state"], values["pincode"], values["pan"], values["aadhaar_last4"],
-                     values["occupation"], values["employer"], int(values["monthly_income"]), values["purpose"],
-                     values["nominee_name"], values["nominee_relation"], values["nominee_phone"],
-                     values["guarantor_name"], values["guarantor_phone"], values["guarantor_address"],
-                     values["bank_name"], values["account_number"], values["ifsc"]))
-                db.execute("INSERT INTO enrollments (member_id, group_id) VALUES (?,?)", (member_id, group["id"]))
+                                                   (values["full_name"], values["father_name"], values["dob"], values["gender"],
+                                                    values["marital_status"], values["phone"], values["email"].lower(
+                                                   ), values["address"],
+                                                       values["city"], values["state"], values["pincode"], values["pan"], values["aadhaar_last4"],
+                                                       values["occupation"], values["employer"], int(
+                                                       values["monthly_income"]), values["purpose"],
+                                                       values["nominee_name"], values["nominee_relation"], values["nominee_phone"],
+                                                       values["guarantor_name"], values["guarantor_phone"], values["guarantor_address"],
+                                                       values["bank_name"], values["account_number"], values["ifsc"]))
+                db.execute(
+                    "INSERT INTO enrollments (member_id, group_id) VALUES (?,?)", (member_id, group["id"]))
                 db.commit()
                 audit("public", "REGISTER", f"member_id={member_id}")
                 session["last_ref"] = f"SC{member_id:06d}"
