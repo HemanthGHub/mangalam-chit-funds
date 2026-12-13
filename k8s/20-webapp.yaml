@@ -1,0 +1,66 @@
+# The web application: 2 replicas, rolling updates with zero downtime.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp
+  namespace: webapp
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0        # never drop below the desired number of ready pods
+  selector:
+    matchLabels:
+      app: webapp
+  template:
+    metadata:
+      labels:
+        app: webapp
+    spec:
+      containers:
+        - name: webapp
+          image: DOCKERHUB_USER/webapp:1.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: webapp-secrets, key: SECRET_KEY }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: webapp-secrets, key: ADMIN_PASSWORD }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: webapp-secrets, key: DB_PASSWORD }
+            - name: DATABASE_URL
+              value: postgresql://webapp:$(DB_PASSWORD)@postgres:5432/webapp
+            - name: COOKIE_SECURE
+              value: "0"        # plain HTTP in this lab
+          readinessProbe:
+            httpGet: { path: /, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /, port: 8000 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp
+  namespace: webapp
+spec:
+  type: NodePort
+  selector:
+    app: webapp
+  ports:
+    - port: 80
+      targetPort: 8000
+      nodePort: 30080          # reachable at http://<server-ip>:30080
